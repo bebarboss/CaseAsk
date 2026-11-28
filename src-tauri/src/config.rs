@@ -37,6 +37,11 @@ pub struct Config {
     pub widget_collapsed: bool,
     /// autostart is switched on once, on the first run of an installed build
     pub autostart_initialized: bool,
+    /// Send alerts to the central server (which relays them to Teams). Off by default.
+    pub teams_enabled: bool,
+    /// Central server base URL (e.g. a Cloudflare Tunnel https address). The shared
+    /// token lives in Credential Manager (secrets.rs), never in this file.
+    pub teams_server_url: String,
 }
 
 impl Default for Config {
@@ -57,6 +62,8 @@ impl Default for Config {
             widget_visible: true,
             widget_collapsed: false,
             autostart_initialized: false,
+            teams_enabled: false,
+            teams_server_url: String::new(),
         }
     }
 }

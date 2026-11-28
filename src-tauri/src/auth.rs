@@ -170,6 +170,7 @@ async fn watch_login(app: AppHandle, cfg: config::Config, base: url::Url) {
                 *app.state::<AppState>().profile.lock() = Some(profile);
                 let _ = w.close();
                 poller::resume(&app);
+                crate::teams::register_in_background(&app);
                 emit_login(&app, "done", None);
                 emit_status(&app);
                 return;
@@ -195,6 +196,7 @@ pub async fn logout(app: AppHandle) -> AppResult<()> {
         emit_status(&app);
         return Ok(());
     }
+    crate::teams::unregister(&app).await; // tell the server first, while the cookie still identifies us
     secrets::delete_cookie()?;
     *app.state::<AppState>().profile.lock() = None;
     poller::stop(&app);

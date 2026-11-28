@@ -32,7 +32,7 @@ export function SettingsPage({ d, tab, setTab, onBack, onError, onUpdate }: {
         <div className="settings-body">
           {tab === "services" && <ServicesTab d={d} onError={onError} />}
           {tab === "alerts" && <AlertsTab d={d} onError={onError} />}
-          {tab === "teams" && <TeamsTab d={d} />}
+          {tab === "teams" && <TeamsTab d={d} onError={onError} />}
           {tab === "general" && <GeneralTab d={d} onError={onError} onUpdate={onUpdate} />}
           {tab === "account" && <AccountTab d={d} onError={onError} />}
         </div>
@@ -190,25 +190,66 @@ function AlertsTab({ d, onError }: { d: AppData; onError: (m: string) => void })
   );
 }
 
-// ------------------------------------------------------------------ Teams (Phase 7 — UI only, disabled)
+// ------------------------------------------------------------------ Teams (Phase 7)
 
-function TeamsTab({ d }: { d: AppData }) {
+function TeamsTab({ d, onError }: { d: AppData; onError: (m: string) => void }) {
+  const c = d.config;
+  const [url, setUrl] = useState("");
+  const [token, setToken] = useState("");
+  const [hasToken, setHasToken] = useState(false);
+  const [test, setTest] = useState<{ busy: boolean; msg: string | null }>({ busy: false, msg: null });
+  useEffect(() => { if (c) setUrl(c.teamsServerUrl); }, [c?.teamsServerUrl]);
+  useEffect(() => { api.teamsHasToken().then(setHasToken); }, []);
+  if (!c) return null;
+  const save = (patch: Parameters<AppData["saveConfig"]>[0]) => d.saveConfig(patch).catch((e) => onError(errText(e)));
+  const on = c.teamsEnabled;
+
   return (
     <section className="stack lg">
       <Head title={th.set.teamsTitle} hint={th.set.teamsHint} />
-      <div className="card pad-lg stack" aria-disabled="true">
-        <div className="row">
+      <div className="card list">
+        <div className="list-row">
           <div className="grow">
             <div className="strong">{th.set.teamsReceive}</div>
-            <div className="muted small">{th.set.teamsSoon}</div>
+            <div className="info-line small"><Mail size={15} aria-hidden="true" />{th.set.teamsSendTo} <span className="mono">{d.auth?.email ?? "—"}</span></div>
           </div>
-          <Switch checked={false} disabled label={th.set.teamsReceive} onChange={() => {}} />
+          <Switch checked={on} label={th.set.teamsReceive} onChange={(v) => save({ teamsEnabled: v })} />
         </div>
-        <div className="info-line">
-          <Mail size={16} aria-hidden="true" />{th.set.teamsSendTo} <span className="mono">{d.auth?.email ?? "—"}</span>
+        <div className="list-row col">
+          <label className="field full">
+            <span className="strong">{th.set.teamsServerUrl}</span>
+            <div className="row">
+              <input className="input mono w420" type="url" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
+              <button className="btn btn-md" disabled={url.trim() === c.teamsServerUrl} onClick={() => save({ teamsServerUrl: url.trim() })}>{th.save}</button>
+            </div>
+            <span className="muted small">{th.set.teamsServerHint}</span>
+          </label>
         </div>
-        <div className="warn-box row tight nowrap-icon">
-          <AlertCircle size={16} aria-hidden="true" /><span>{th.set.teamsNote}</span>
+        <div className="list-row col">
+          <label className="field full">
+            <span className="strong">{th.set.teamsToken}{hasToken && <span className="muted small"> · {th.set.teamsTokenSaved}</span>}</span>
+            <div className="row">
+              <input className="input w420" type="password" autoComplete="off" placeholder={hasToken ? "••••••••" : ""} value={token} onChange={(e) => setToken(e.target.value)} />
+              <button className="btn btn-md" disabled={!token.trim()} onClick={async () => {
+                try { await api.saveTeamsToken(token.trim()); setToken(""); setHasToken(true); }
+                catch (e) { onError(errText(e)); }
+              }}>{th.save}</button>
+            </div>
+            <span className="muted small">{th.set.teamsTokenHint}</span>
+          </label>
+        </div>
+        <div className="list-row">
+          <span className="grow small ok-line" aria-live="polite">{test.msg ?? ""}</span>
+          <button className="btn btn-md" disabled={test.busy} onClick={async () => {
+            setTest({ busy: true, msg: null });
+            try { setTest({ busy: false, msg: await api.teamsTest() }); }
+            catch (e) { setTest({ busy: false, msg: null }); onError(errText(e)); }
+          }}>{test.busy ? th.set.teamsTesting : th.set.teamsTest}</button>
+        </div>
+        <div className="list-row">
+          <div className="warn-box row tight nowrap-icon">
+            <AlertCircle size={16} aria-hidden="true" /><span>{th.set.teamsNote}</span>
+          </div>
         </div>
       </div>
     </section>

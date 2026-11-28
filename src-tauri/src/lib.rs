@@ -13,6 +13,7 @@ mod mock;
 mod notify;
 mod poller;
 mod secrets;
+mod teams;
 mod updater;
 mod windows;
 
@@ -66,8 +67,37 @@ fn save_config(app: AppHandle, config: config::Config) -> AppResult<config::Conf
     if before.base() != after.base() || before.support_group != after.support_group {
         poller::refresh_now(&app);
     }
+    // re-announce to the central server when the toggle, its URL, or the chosen services change
+    if before.teams_enabled != after.teams_enabled
+        || before.teams_server_url != after.teams_server_url
+        || before.main_services != after.main_services
+    {
+        if after.teams_enabled {
+            teams::register_in_background(&app);
+        } else if before.teams_enabled {
+            let app2 = app.clone();
+            tauri::async_runtime::spawn(async move { teams::unregister(&app2).await });
+        }
+    }
     let _ = app.emit("config-changed", &after);
     Ok(after)
+}
+
+#[tauri::command]
+fn teams_has_token() -> bool {
+    secrets::has_teams_token()
+}
+
+#[tauri::command]
+fn save_teams_token(app: AppHandle, token: String) -> AppResult<()> {
+    secrets::set_teams_token(&token)?;
+    teams::register_in_background(&app);
+    Ok(())
+}
+
+#[tauri::command]
+async fn teams_test(app: AppHandle) -> Result<String, AppError> {
+    teams::test(&app).await.map_err(|m| AppError::new("teams", m))
 }
 
 // ------------------------------------------------------------------ commands: login
@@ -231,6 +261,7 @@ pub fn run() {
             autostart_first_run(&handle);
             let by_autostart = std::env::args().any(|a| a == AUTOSTART_ARG);
             windows::setup(&handle, by_autostart)?;
+            teams::register_in_background(&handle); // re-announce if already logged in + enabled
             tauri::async_runtime::spawn(poller::run(handle));
             Ok(())
         })
@@ -256,6 +287,9 @@ pub fn run() {
             mark_alerts_read,
             clear_alert_history,
             test_alerts,
+            teams_has_token,
+            save_teams_token,
+            teams_test,
             get_autostart,
             set_autostart,
             updater::check_update,

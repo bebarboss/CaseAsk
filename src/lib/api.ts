@@ -20,6 +20,8 @@ export type Config = {
   widgetVisible: boolean;
   widgetCollapsed: boolean;
   autostartInitialized: boolean;
+  teamsEnabled: boolean;
+  teamsServerUrl: string;
 };
 
 export type AuthStatus = { loggedIn: boolean; expired: boolean; userName: string | null; email: string | null; loginOpen: boolean };
@@ -135,6 +137,9 @@ export const api = {
   markAlertsRead: () => invoke<void>("mark_alerts_read"),
   clearAlertHistory: () => invoke<void>("clear_alert_history"),
   testAlerts: () => invoke<void>("test_alerts"),
+  teamsHasToken: () => invoke<boolean>("teams_has_token"),
+  saveTeamsToken: (token: string) => invoke<void>("save_teams_token", { token }),
+  teamsTest: () => invoke<string>("teams_test"),
   getAutostart: () => invoke<boolean>("get_autostart"),
   setAutostart: (enabled: boolean) => invoke<boolean>("set_autostart", { enabled }),
   checkUpdate: () => invoke<UpdateInfo>("check_update"),

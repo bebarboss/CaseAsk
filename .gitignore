@@ -19,3 +19,4 @@ state.json
 *.key.pub
 .playwright-mcp/
 CaseAsk-prompt.md
+caseask-server-prompt.md

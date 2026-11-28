@@ -163,9 +163,15 @@ export const th = {
     hours: (h: number) => (h < 1 ? `${Math.round(h * 60)} นาที` : `${h} ชั่วโมง`),
 
     teamsTitle: "แจ้งเตือนทาง Teams",
-    teamsHint: "เลือกรับเอง เปิดแล้วเซิร์ฟเวอร์จะส่งการ์ดเคสของ service ที่คุณเลือกเข้าแชทส่วนตัวกับ Workflows bot แม้ปิดคอมอยู่",
+    teamsHint: "เปิดแล้วเซิร์ฟเวอร์กลางจะส่งการ์ดเคสของ service ที่คุณเลือกเข้าแชทส่วนตัวกับ Workflows bot แม้ปิดคอมอยู่",
     teamsReceive: "รับแจ้งเตือนทาง Teams",
-    teamsSoon: "ยังไม่เปิดใช้ — มาในเวอร์ชันถัดไป",
+    teamsServerUrl: "ที่อยู่เซิร์ฟเวอร์",
+    teamsServerHint: "ที่อยู่ HTTPS ของเซิร์ฟเวอร์กลาง เช่นที่อยู่ Cloudflare Tunnel",
+    teamsToken: "โทเคน",
+    teamsTokenHint: "รหัสลับที่ตั้งไว้ในเซิร์ฟเวอร์ (SHARED_TOKEN) เก็บใน Credential Manager ไม่ขึ้นหน้าจอซ้ำ",
+    teamsTokenSaved: "ตั้งโทเคนแล้ว",
+    teamsTest: "ทดสอบการเชื่อมต่อ",
+    teamsTesting: "กำลังทดสอบ…",
     teamsSendTo: "ส่งถึง",
     teamsNote: "ถ้าคุกกี้ที่เซิร์ฟเวอร์ใช้หมดอายุ จะหยุดส่งจนกว่ามีคนล็อกอิน CaseAsk ใหม่",
 
