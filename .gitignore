@@ -1,0 +1,21 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+release/
+_ref/
+*.log
+tsconfig.tsbuildinfo
+
+# secrets / local config — never commit
+.env
+.env.*
+!.env.example
+config.json
+caseask.config.json
+state.json
+*cookie*
+*.key
+*.key.pub
+.playwright-mcp/
+CaseAsk-prompt.md

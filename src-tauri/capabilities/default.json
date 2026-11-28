@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "CaseAsk main window and widget: IPC + events, and dragging the borderless widget. No HTTP, no fs, no shell, no opener from the frontend (links open through a Rust command that checks the ITSM address). The ITSM login window is remote content and gets no capability at all.",
+  "windows": [
+    "main",
+    "widget"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging"
+  ]
+}
