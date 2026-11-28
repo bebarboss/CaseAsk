@@ -70,24 +70,3 @@ pub fn delete_cookie() -> AppResult<()> {
 pub fn has_cookie() -> bool {
     matches!(get_cookie(), Ok(Some(_)))
 }
-
-// ---- shared token for the central server (single short value, its own entry) ----
-
-const TEAMS_TOKEN_USER: &str = "teams-token";
-
-pub fn set_teams_token(token: &str) -> AppResult<()> {
-    let t = token.trim();
-    if t.is_empty() {
-        return delete_teams_token();
-    }
-    entry(TEAMS_TOKEN_USER)?.set_password(t)?;
-    Ok(())
-}
-
-pub fn get_teams_token() -> AppResult<Option<String>> {
-    read(TEAMS_TOKEN_USER)
-}
-
-pub fn delete_teams_token() -> AppResult<()> {
-    remove(TEAMS_TOKEN_USER)
-}

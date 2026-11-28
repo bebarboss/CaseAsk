@@ -195,7 +195,6 @@ function AlertsTab({ d, onError }: { d: AppData; onError: (m: string) => void })
 function TeamsTab({ d, onError }: { d: AppData; onError: (m: string) => void }) {
   const c = d.config;
   const [url, setUrl] = useState("");
-  const [token, setToken] = useState("");
   const [info, setInfo] = useState<TeamsInfo | null>(null);
   const [test, setTest] = useState<{ busy: boolean; msg: string | null }>({ busy: false, msg: null });
   useEffect(() => { if (c) setUrl(c.teamsServerUrl); }, [c?.teamsServerUrl]);
@@ -221,31 +220,16 @@ function TeamsTab({ d, onError }: { d: AppData; onError: (m: string) => void }) 
             <ShieldCheck size={15} aria-hidden="true" />{th.set.teamsBaked}{info?.serverLabel && <> · <span className="mono">{info.serverLabel}</span></>}
           </div>
         ) : (
-          <>
-            <div className="list-row col">
-              <label className="field full">
-                <span className="strong">{th.set.teamsServerUrl}</span>
-                <div className="row">
-                  <input className="input mono w420" type="url" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
-                  <button className="btn btn-md" disabled={url.trim() === c.teamsServerUrl} onClick={() => save({ teamsServerUrl: url.trim() })}>{th.save}</button>
-                </div>
-                <span className="muted small">{th.set.teamsServerHint}</span>
-              </label>
-            </div>
-            <div className="list-row col">
-              <label className="field full">
-                <span className="strong">{th.set.teamsToken}{info?.hasToken && <span className="muted small"> · {th.set.teamsTokenSaved}</span>}</span>
-                <div className="row">
-                  <input className="input w420" type="password" autoComplete="off" placeholder={info?.hasToken ? "••••••••" : ""} value={token} onChange={(e) => setToken(e.target.value)} />
-                  <button className="btn btn-md" disabled={!token.trim()} onClick={async () => {
-                    try { await api.saveTeamsToken(token.trim()); setToken(""); setInfo(await api.teamsInfo()); }
-                    catch (e) { onError(errText(e)); }
-                  }}>{th.save}</button>
-                </div>
-                <span className="muted small">{th.set.teamsTokenHint}</span>
-              </label>
-            </div>
-          </>
+          <div className="list-row col">
+            <label className="field full">
+              <span className="strong">{th.set.teamsServerUrl}</span>
+              <div className="row">
+                <input className="input mono w420" type="url" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
+                <button className="btn btn-md" disabled={url.trim() === c.teamsServerUrl} onClick={() => save({ teamsServerUrl: url.trim() })}>{th.save}</button>
+              </div>
+              <span className="muted small">{th.set.teamsServerHint}</span>
+            </label>
+          </div>
         )}
         <div className="list-row">
           <span className="grow small ok-line" aria-live="polite">{test.msg ?? ""}</span>

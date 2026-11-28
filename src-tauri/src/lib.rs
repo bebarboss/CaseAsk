@@ -89,13 +89,6 @@ fn teams_info(app: AppHandle) -> teams::TeamsInfo {
 }
 
 #[tauri::command]
-fn save_teams_token(app: AppHandle, token: String) -> AppResult<()> {
-    secrets::set_teams_token(&token)?;
-    teams::register_in_background(&app);
-    Ok(())
-}
-
-#[tauri::command]
 async fn teams_test(app: AppHandle) -> Result<String, AppError> {
     teams::test(&app).await.map_err(|m| AppError::new("teams", m))
 }
@@ -288,7 +281,6 @@ pub fn run() {
             clear_alert_history,
             test_alerts,
             teams_info,
-            save_teams_token,
             teams_test,
             get_autostart,
             set_autostart,
