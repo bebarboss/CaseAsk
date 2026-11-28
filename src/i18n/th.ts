@@ -170,6 +170,7 @@ export const th = {
     teamsToken: "โทเคน",
     teamsTokenHint: "รหัสลับที่ตั้งไว้ในเซิร์ฟเวอร์ (SHARED_TOKEN) เก็บใน Credential Manager ไม่ขึ้นหน้าจอซ้ำ",
     teamsTokenSaved: "ตั้งโทเคนแล้ว",
+    teamsBaked: "ตั้งค่าเซิร์ฟเวอร์มากับแอปแล้ว",
     teamsTest: "ทดสอบการเชื่อมต่อ",
     teamsTesting: "กำลังทดสอบ…",
     teamsSendTo: "ส่งถึง",

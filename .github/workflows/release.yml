@@ -3,6 +3,8 @@
 #
 # One-time setup: repo Settings › Secrets and variables › Actions › New repository secret
 #   TAURI_SIGNING_PRIVATE_KEY = contents of %USERPROFILE%\.tauri\caseask-updater.key
+#   CASEASK_TEAMS_SERVER_URL  = central server URL (optional; bakes in so no one types it)
+#   CASEASK_TEAMS_TOKEN       = central server shared token (optional; bakes in)
 name: Release
 
 on:
@@ -43,6 +45,10 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
           CASEASK_UPDATE_URL: https://github.com/${{ github.repository }}/releases/latest/download/latest.json
+          # Baked into the build so released copies reach the Teams relay with no setup.
+          # Set both in repo Settings › Secrets and variables › Actions (optional; empty = manual entry).
+          CASEASK_TEAMS_SERVER_URL: ${{ secrets.CASEASK_TEAMS_SERVER_URL }}
+          CASEASK_TEAMS_TOKEN: ${{ secrets.CASEASK_TEAMS_TOKEN }}
         with:
           tagName: ${{ github.ref_name }}
           releaseName: CaseAsk ${{ github.ref_name }}

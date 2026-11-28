@@ -84,8 +84,8 @@ fn save_config(app: AppHandle, config: config::Config) -> AppResult<config::Conf
 }
 
 #[tauri::command]
-fn teams_has_token() -> bool {
-    secrets::has_teams_token()
+fn teams_info(app: AppHandle) -> teams::TeamsInfo {
+    teams::info(&app)
 }
 
 #[tauri::command]
@@ -287,7 +287,7 @@ pub fn run() {
             mark_alerts_read,
             clear_alert_history,
             test_alerts,
-            teams_has_token,
+            teams_info,
             save_teams_token,
             teams_test,
             get_autostart,

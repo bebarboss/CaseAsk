@@ -7,8 +7,53 @@
 //! log line. All of this is skipped in mock mode and when the feature is off.
 
 use crate::{config, itsm, secrets};
+use serde::Serialize;
 use serde_json::json;
 use tauri::AppHandle;
+
+/// Server URL and token can be baked in at build time (GitHub Secrets → env), so a released
+/// build "just works" and the settings fields can stay hidden. Empty/unset = not baked.
+fn baked_url() -> Option<&'static str> {
+    option_env!("CASEASK_TEAMS_SERVER_URL").map(str::trim).filter(|s| !s.is_empty())
+}
+fn baked_token() -> Option<&'static str> {
+    option_env!("CASEASK_TEAMS_TOKEN").map(str::trim).filter(|s| !s.is_empty())
+}
+
+/// Token to use: the one saved in Credential Manager overrides a baked default.
+fn effective_token() -> Option<String> {
+    match secrets::get_teams_token() {
+        Ok(Some(t)) if !t.trim().is_empty() => Some(t),
+        _ => baked_token().map(str::to_string),
+    }
+}
+
+/// What the settings page needs to know without seeing the secrets.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TeamsInfo {
+    /// a server URL is baked in → hide the URL + token fields, the app is pre-configured
+    pub baked: bool,
+    /// a usable token exists (saved or baked)
+    pub has_token: bool,
+    /// host of the effective server URL, for display only ("" when none)
+    pub server_label: String,
+}
+
+pub fn info(app: &AppHandle) -> TeamsInfo {
+    let cfg = config::load(app);
+    let url = base_url(&cfg);
+    let label = url
+        .as_deref()
+        .and_then(|u| u.split("://").nth(1))
+        .map(|rest| rest.split('/').next().unwrap_or(rest).to_string())
+        .unwrap_or_default();
+    TeamsInfo {
+        baked: baked_url().is_some(),
+        has_token: effective_token().is_some(),
+        server_label: label,
+    }
+}
 
 /// Services this user wants relayed: the ones picked for the main window, or — when none
 /// are picked (the app then shows every service) — all services seen so far.
@@ -19,16 +64,18 @@ fn services_for(app: &AppHandle, cfg: &config::Config) -> Vec<String> {
     }
 }
 
+/// Effective server URL: the one saved in config overrides a baked default.
 fn base_url(cfg: &config::Config) -> Option<String> {
     let u = cfg.teams_server_url.trim().trim_end_matches('/');
-    (!u.is_empty()).then(|| u.to_string())
+    if !u.is_empty() {
+        return Some(u.to_string());
+    }
+    baked_url().map(|b| b.trim_end_matches('/').to_string())
 }
 
 async fn post(cfg: &config::Config, path: &str, body: serde_json::Value) -> Result<(), String> {
     let base = base_url(cfg).ok_or("ยังไม่ได้ตั้งที่อยู่เซิร์ฟเวอร์")?;
-    let token = secrets::get_teams_token()
-        .map_err(|e| e.message)?
-        .ok_or("ยังไม่ได้ตั้งโทเคน")?;
+    let token = effective_token().ok_or("ยังไม่ได้ตั้งโทเคน")?;
     let http = itsm::client(cfg);
     let res = http
         .post(format!("{base}{path}"))
@@ -90,7 +137,7 @@ pub async fn test(app: &AppHandle) -> Result<String, String> {
     if base_url(&cfg).is_none() {
         return Err("ยังไม่ได้ตั้งที่อยู่เซิร์ฟเวอร์".into());
     }
-    if !secrets::has_teams_token() {
+    if effective_token().is_none() {
         return Err("ยังไม่ได้ตั้งโทเคน".into());
     }
     if secrets::get_cookie().map_err(|e| e.message)?.is_none() {

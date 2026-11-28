@@ -1,8 +1,8 @@
 // Settings (Phase 6): tab rail on the left, one section at a time.
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, BellRing, ChevronLeft, LogIn, LogOut, Mail, RefreshCw, Search } from "lucide-react";
+import { AlertCircle, BellRing, ChevronLeft, LogIn, LogOut, Mail, RefreshCw, Search, ShieldCheck } from "lucide-react";
 import { th } from "../i18n/th";
-import { api, errText, hhmm, type Theme, type UpdateInfo } from "../lib/api";
+import { api, errText, hhmm, type Theme, type TeamsInfo, type UpdateInfo } from "../lib/api";
 import type { AppData } from "../lib/store";
 import { initials, serviceColor } from "../lib/services";
 import { ConfirmDialog, Switch } from "../components/ui";
@@ -196,13 +196,14 @@ function TeamsTab({ d, onError }: { d: AppData; onError: (m: string) => void }) 
   const c = d.config;
   const [url, setUrl] = useState("");
   const [token, setToken] = useState("");
-  const [hasToken, setHasToken] = useState(false);
+  const [info, setInfo] = useState<TeamsInfo | null>(null);
   const [test, setTest] = useState<{ busy: boolean; msg: string | null }>({ busy: false, msg: null });
   useEffect(() => { if (c) setUrl(c.teamsServerUrl); }, [c?.teamsServerUrl]);
-  useEffect(() => { api.teamsHasToken().then(setHasToken); }, []);
+  useEffect(() => { api.teamsInfo().then(setInfo).catch(() => {}); }, []);
   if (!c) return null;
   const save = (patch: Parameters<AppData["saveConfig"]>[0]) => d.saveConfig(patch).catch((e) => onError(errText(e)));
   const on = c.teamsEnabled;
+  const baked = info?.baked ?? false; // server URL + token baked in at build → hide the fields
 
   return (
     <section className="stack lg">
@@ -215,29 +216,37 @@ function TeamsTab({ d, onError }: { d: AppData; onError: (m: string) => void }) 
           </div>
           <Switch checked={on} label={th.set.teamsReceive} onChange={(v) => save({ teamsEnabled: v })} />
         </div>
-        <div className="list-row col">
-          <label className="field full">
-            <span className="strong">{th.set.teamsServerUrl}</span>
-            <div className="row">
-              <input className="input mono w420" type="url" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
-              <button className="btn btn-md" disabled={url.trim() === c.teamsServerUrl} onClick={() => save({ teamsServerUrl: url.trim() })}>{th.save}</button>
+        {baked ? (
+          <div className="list-row info-line small muted">
+            <ShieldCheck size={15} aria-hidden="true" />{th.set.teamsBaked}{info?.serverLabel && <> · <span className="mono">{info.serverLabel}</span></>}
+          </div>
+        ) : (
+          <>
+            <div className="list-row col">
+              <label className="field full">
+                <span className="strong">{th.set.teamsServerUrl}</span>
+                <div className="row">
+                  <input className="input mono w420" type="url" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
+                  <button className="btn btn-md" disabled={url.trim() === c.teamsServerUrl} onClick={() => save({ teamsServerUrl: url.trim() })}>{th.save}</button>
+                </div>
+                <span className="muted small">{th.set.teamsServerHint}</span>
+              </label>
             </div>
-            <span className="muted small">{th.set.teamsServerHint}</span>
-          </label>
-        </div>
-        <div className="list-row col">
-          <label className="field full">
-            <span className="strong">{th.set.teamsToken}{hasToken && <span className="muted small"> · {th.set.teamsTokenSaved}</span>}</span>
-            <div className="row">
-              <input className="input w420" type="password" autoComplete="off" placeholder={hasToken ? "••••••••" : ""} value={token} onChange={(e) => setToken(e.target.value)} />
-              <button className="btn btn-md" disabled={!token.trim()} onClick={async () => {
-                try { await api.saveTeamsToken(token.trim()); setToken(""); setHasToken(true); }
-                catch (e) { onError(errText(e)); }
-              }}>{th.save}</button>
+            <div className="list-row col">
+              <label className="field full">
+                <span className="strong">{th.set.teamsToken}{info?.hasToken && <span className="muted small"> · {th.set.teamsTokenSaved}</span>}</span>
+                <div className="row">
+                  <input className="input w420" type="password" autoComplete="off" placeholder={info?.hasToken ? "••••••••" : ""} value={token} onChange={(e) => setToken(e.target.value)} />
+                  <button className="btn btn-md" disabled={!token.trim()} onClick={async () => {
+                    try { await api.saveTeamsToken(token.trim()); setToken(""); setInfo(await api.teamsInfo()); }
+                    catch (e) { onError(errText(e)); }
+                  }}>{th.save}</button>
+                </div>
+                <span className="muted small">{th.set.teamsTokenHint}</span>
+              </label>
             </div>
-            <span className="muted small">{th.set.teamsTokenHint}</span>
-          </label>
-        </div>
+          </>
+        )}
         <div className="list-row">
           <span className="grow small ok-line" aria-live="polite">{test.msg ?? ""}</span>
           <button className="btn btn-md" disabled={test.busy} onClick={async () => {

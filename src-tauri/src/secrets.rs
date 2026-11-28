@@ -91,7 +91,3 @@ pub fn get_teams_token() -> AppResult<Option<String>> {
 pub fn delete_teams_token() -> AppResult<()> {
     remove(TEAMS_TOKEN_USER)
 }
-
-pub fn has_teams_token() -> bool {
-    matches!(get_teams_token(), Ok(Some(t)) if !t.is_empty())
-}
