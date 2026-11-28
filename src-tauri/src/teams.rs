@@ -93,7 +93,7 @@ pub async fn register(app: &AppHandle) -> Result<(), String> {
         return Ok(()); // not logged in — nothing to register yet
     };
     let services = services_for(app, &cfg);
-    post(&cfg, "/register", json!({ "cookie": cookie, "services": services })).await
+    post(&cfg, "/api/register", json!({ "cookie": cookie, "services": services })).await
 }
 
 /// Tell the server to stop relaying to this user. Best-effort; call before the cookie is
@@ -104,7 +104,7 @@ pub async fn unregister(app: &AppHandle) {
         return;
     }
     let Ok(Some(cookie)) = secrets::get_cookie() else { return };
-    let _ = post(&cfg, "/unregister", json!({ "cookie": cookie })).await;
+    let _ = post(&cfg, "/api/unregister", json!({ "cookie": cookie })).await;
 }
 
 /// Spawn a background register; used from sync paths (login, config save, startup).
@@ -129,6 +129,6 @@ pub async fn test(app: &AppHandle) -> Result<String, String> {
     }
     let services = services_for(app, &cfg);
     let cookie = secrets::get_cookie().map_err(|e| e.message)?.unwrap();
-    post(&cfg, "/register", json!({ "cookie": cookie, "services": services })).await?;
+    post(&cfg, "/api/register", json!({ "cookie": cookie, "services": services })).await?;
     Ok(format!("เชื่อมต่อสำเร็จ · ส่งแจ้งเตือนของ {} service", services.len()))
 }
